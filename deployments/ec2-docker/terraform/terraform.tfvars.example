@@ -1,0 +1,17 @@
+aws_region = "ap-northeast-1"
+
+project_name = "todo-platform"
+environment  = "dev"
+
+instance_type = "t3.micro"
+
+backend_repository_name = "ankit-todo-backend"
+frontend_repository_name = "ankit-todo-frontend"
+
+vpc_cidr = "10.0.0.0/16"
+
+availability_zone       = "ap-northeast-1a"
+public_subnet_cidr      = "10.0.1.0/24"
+
+second_availability_zone  = "ap-northeast-1c"
+second_public_subnet_cidr = "10.0.3.0/24"

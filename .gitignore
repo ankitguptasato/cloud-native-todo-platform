@@ -35,3 +35,18 @@ coverage/
 
 # Docker
 pgdata/
+
+# Terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+crash.*.log
+
+# Local Terraform cleanup artifacts
+terraform/cleanup-plan.txt
+
+# Terraform environment-specific variables
+*.tfvars
+*.auto.tfvars

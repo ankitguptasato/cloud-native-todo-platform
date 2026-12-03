@@ -1,0 +1,71 @@
+replicaCount:
+  backend: 1
+  frontend: 1
+
+image:
+  backend:
+    repository: "113460354909.dkr.ecr.ap-northeast-1.amazonaws.com/ankit-todo-backend"
+    tag: "0abb056b395cc46fc18e9489a829d23eabcadd92"
+    pullPolicy: IfNotPresent
+
+  frontend:
+    repository: "113460354909.dkr.ecr.ap-northeast-1.amazonaws.com/ankit-todo-frontend"
+    tag: "0dd68dc562a22c781018f7262d2a09cfb8a2c797"
+    pullPolicy: IfNotPresent
+
+service:
+  backend:
+    port: 8000
+  frontend:
+    port: 80
+
+resources:
+  backend:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+
+  frontend:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 250m
+      memory: 128Mi
+
+hpa:
+  backend:
+    enabled: true
+    minReplicas: 1
+    maxReplicas: 5
+    targetCPUUtilizationPercentage: 50
+
+  frontend:
+    enabled: true
+    minReplicas: 1
+    maxReplicas: 3
+    targetCPUUtilizationPercentage: 70
+
+ingress:
+  enabled: true
+  className: alb
+  scheme: internet-facing
+  targetType: ip
+  healthcheckPath: /
+
+config:
+  dbHost: postgres
+  dbPort: "5432"
+  dbName: todos
+  appEnv: production
+  appSettings:
+    app: todo-platform
+    environment: production
+    log_level: INFO
+    feature_debug: false
+
+database:
+  existingSecret: todo-platform-backend-secret

@@ -1,0 +1,302 @@
+﻿---
+# Source: todo-platform/templates/backend-secret.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: todo-platform-backend-secret
+  labels:
+    app.kubernetes.io/name: backend
+    app.kubernetes.io/instance: todo-platform
+type: Opaque
+stringData:
+  DB_USER: "todos"
+---
+# Source: todo-platform/templates/configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: todo-platform-backend-config
+  labels:
+    app.kubernetes.io/name: backend
+    app.kubernetes.io/instance: todo-platform
+data:
+  DB_HOST: "postgres"
+  DB_PORT: "5432"
+  DB_NAME: "todos"
+  APP_ENV: "production"
+
+
+---
+# Source: todo-platform/templates/configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: todo-platform-backend-file-config
+  labels:
+    app.kubernetes.io/name: backend
+    app.kubernetes.io/instance: todo-platform
+data:
+  app-settings.json: |
+    {
+      "app": "todo-platform",
+      "environment": "production",
+      "feature_debug": false,
+      "log_level": "INFO"
+    }
+---
+# Source: todo-platform/templates/backend-service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: todo-platform-backend
+  labels:
+    app.kubernetes.io/name: backend
+    app.kubernetes.io/instance: todo-platform
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: backend
+    app.kubernetes.io/instance: todo-platform
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+      protocol: TCP
+
+---
+# Source: todo-platform/templates/frontend-service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: todo-platform-frontend
+  labels:
+    app.kubernetes.io/name: frontend
+    app.kubernetes.io/instance: todo-platform
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: frontend
+    app.kubernetes.io/instance: todo-platform
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      protocol: TCP
+
+---
+# Source: todo-platform/templates/backend-deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: todo-platform-backend
+  labels:
+    app.kubernetes.io/name: backend
+    app.kubernetes.io/instance: todo-platform
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: backend
+      app.kubernetes.io/instance: todo-platform
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: backend
+        app.kubernetes.io/instance: todo-platform
+    spec:
+      containers:
+        - name: backend
+          image: "113460354909.dkr.ecr.ap-northeast-1.amazonaws.com/ankit-todo-backend:0abb056b395cc46fc18e9489a829d23eabcadd92"
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8000
+              protocol: TCP
+          env:
+            - name: DB_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: todo-platform-backend-config
+                  key: DB_HOST
+            - name: DB_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: todo-platform-backend-config
+                  key: DB_PORT
+            - name: DB_NAME
+              valueFrom:
+                configMapKeyRef:
+                  name: todo-platform-backend-config
+                  key: DB_NAME
+            - name: APP_ENV
+              valueFrom:
+                configMapKeyRef:
+                  name: todo-platform-backend-config
+                  key: APP_ENV
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: todo-platform-backend-secret
+                  key: DB_USER
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: todo-platform-backend-secret
+                  key: DB_PASSWORD
+
+            - name: DATABASE_URL
+              value: "postgresql://$(DB_USER):$(DB_PASSWORD)@$(DB_HOST):$(DB_PORT)/$(DB_NAME)"
+          
+          resources:
+            limits:
+              cpu: 500m
+              memory: 256Mi
+            requests:
+              cpu: 100m
+              memory: 128Mi
+          volumeMounts:
+            - name: backend-file-config
+              mountPath: /app/config
+              readOnly: true
+
+            - name: backend-file-config
+              mountPath: /tmp/app-settings-subpath.json
+              subPath: app-settings.json
+              readOnly: true
+          startupProbe:
+            httpGet:
+              path: /api/health/live
+              port: http
+            periodSeconds: 5
+            failureThreshold: 30
+          livenessProbe:
+            httpGet:
+              path: /api/health/live
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /api/health/ready
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 3
+      volumes:
+        - name: backend-file-config
+          configMap:
+            name: todo-platform-backend-file-config
+
+---
+# Source: todo-platform/templates/frontend-deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: todo-platform-frontend
+  labels:
+    app.kubernetes.io/name: frontend
+    app.kubernetes.io/instance: todo-platform
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: frontend
+      app.kubernetes.io/instance: todo-platform
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: frontend
+        app.kubernetes.io/instance: todo-platform
+    spec:
+      containers:
+        - name: frontend
+          image: "113460354909.dkr.ecr.ap-northeast-1.amazonaws.com/ankit-todo-frontend:0dd68dc562a22c781018f7262d2a09cfb8a2c797"
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          resources:
+            limits:
+              cpu: 250m
+              memory: 128Mi
+            requests:
+              cpu: 50m
+              memory: 64Mi
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+---
+# Source: todo-platform/templates/backend-hpa.yaml
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: todo-platform-backend
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: todo-platform-backend
+  minReplicas: 1
+  maxReplicas: 5
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 50
+---
+# Source: todo-platform/templates/frontend-hpa.yaml
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: todo-platform-frontend
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: todo-platform-frontend
+  minReplicas: 1
+  maxReplicas: 3
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+---
+# Source: todo-platform/templates/ingress.yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: todo-platform-ingress
+  annotations:
+    alb.ingress.kubernetes.io/scheme: "internet-facing"
+    alb.ingress.kubernetes.io/target-type: "ip"
+    alb.ingress.kubernetes.io/healthcheck-path: "/"
+spec:
+  ingressClassName: alb
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: todo-platform-frontend
+                port:
+                  number: 80
