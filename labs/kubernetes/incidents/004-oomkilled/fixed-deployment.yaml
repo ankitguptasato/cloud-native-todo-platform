@@ -1,0 +1,26 @@
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payment-api-oom
+  namespace: default
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: payment-api-oom
+  template:
+    metadata:
+      labels:
+        app: payment-api-oom
+    spec:
+      containers:
+        - name: payment-api
+          image: polinux/stress
+          command: ["stress"]
+          args: ["--vm", "1", "--vm-bytes", "100M", "--vm-hang", "0"]
+          resources:
+            requests:
+              memory: "128Mi"
+            limits:
+              memory: "256Mi"
