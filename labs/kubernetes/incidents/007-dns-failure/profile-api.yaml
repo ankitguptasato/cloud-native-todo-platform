@@ -1,0 +1,33 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: profile-api
+  namespace: default
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: profile-api
+  template:
+    metadata:
+      labels:
+        app: profile-api
+    spec:
+      containers:
+        - name: profile-api
+          image: nginx:1.27
+          ports:
+            - containerPort: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: profile-api
+  namespace: default
+spec:
+  selector:
+    app: profile-api
+  ports:
+    - port: 80
+      targetPort: 80
+  type: ClusterIP

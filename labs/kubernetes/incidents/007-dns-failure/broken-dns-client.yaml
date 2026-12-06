@@ -1,0 +1,19 @@
+
+apiVersion: v1
+kind: Pod
+metadata:
+  name: dns-client
+  namespace: default
+spec:
+  dnsPolicy: None
+  dnsConfig:
+    nameservers:
+      - 192.168.65.254
+    searches:
+      - default.svc.cluster.local
+      - svc.cluster.local
+      - cluster.local
+  containers:
+    - name: dns-client
+      image: busybox:1.36
+      command: ["sh", "-c", "sleep 3600"]
